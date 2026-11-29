@@ -164,7 +164,7 @@ func TestChunkAssemblerWithoutCountOrDefaultExpiry(t *testing.T) {
 func TestDecodePayloadPostResources(t *testing.T) {
 	for _, chatType := range []string{"p2p", "group"} {
 		t.Run(chatType, func(t *testing.T) {
-			content := `{"title":"Review","content":[[{"tag":"text","text":"flattened text"},{"tag":"img","image_key":"legacy-only"},{"tag":"img","image_key":"image-1"}]],"content_v2":[[{"tag":"md","text":"| A | B |\n|---|---|\n| 1 | 2 |"}],[{"tag":"img","image_key":"image-1"},{"tag":"media","file_key":"video-1","image_key":"preview-1"}]],"files":[{"file_key":"mobile-file","file_name":"attachment.dat","is_folder":false}]}`
+			content := `{"title":"Review","content":[[{"tag":"text","text":"flattened text"},{"tag":"img","image_key":"legacy-only"},{"tag":"img","image_key":"image-1"}]],"content_v2":[[{"tag":"md","text":"| A | B |\n|---|---|\n| 1 | 2 |"}],[{"tag":"img","image_key":"image-1"},{"tag":"media","file_key":"video-1","image_key":"preview-1"}]],"files":[{"file_key":"mobile-file","file_name":"attachment.dat","is_folder":false},{"file_key":"folder-1","file_name":"Reports","is_folder":true}]}`
 			payload, err := json.Marshal(map[string]any{
 				"header": map[string]any{"event_type": "im.message.receive_v1", "event_id": "event-1"},
 				"event": map[string]any{"message": map[string]any{
@@ -182,6 +182,10 @@ func TestDecodePayloadPostResources(t *testing.T) {
 			}
 			if !strings.Contains(event.Message.Text, "| A | B |\n|---|---|\n| 1 | 2 |") || strings.Contains(event.Message.Text, "flattened text") {
 				t.Fatalf("expected intact v2 Markdown in post: %q", event.Message.Text)
+			}
+			folderHint := `[Folder attachment name="Reports": request a ZIP archive or individual files; its contents were not retrieved.]`
+			if !strings.HasSuffix(event.Message.Text, "\n"+folderHint) || event.Message.Elements[0].Text != event.Message.Text {
+				t.Fatalf("expected the folder guidance in post text and its text element: %q", event.Message.Text)
 			}
 			for i, want := range []uvim.ResourceRef{{Kind: "image", Key: "legacy-only"}, {Kind: "image", Key: "image-1"}, {Kind: "video", Key: "video-1"}, {Kind: "file", Key: "mobile-file", Name: "attachment.dat"}} {
 				ref := event.Message.Resources[i]

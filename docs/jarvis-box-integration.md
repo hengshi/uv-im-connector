@@ -27,7 +27,7 @@ jarvis-box owns:
 3. jarvis-box watches `/v1/events/ws`.
 4. Each normalized `message.create` event maps to a jarvis-box Target using `provider + connector + channel.id`.
    Optional `channel.name`, `user.name`, and `user.display_name` are presentation snapshots only; jarvis-box must not use them for Target identity, ACL, dedupe, or reply routing.
-5. jarvis-box resolves resources through `internal_url`, then copies allowed files into the Run attachment directory.
+5. jarvis-box resolves resources through `internal_url`, then copies allowed files into the Run attachment directory. For an ordinary Lark `post`, the connector appends ordinary files from top-level `files` as `file` resources after inline resources, keeps their original names, and downloads them using the original message ID and `type=file`. A folder in the post attachment section adds ZIP or individual-file guidance to the message text.
 6. jarvis-box starts or continues a Task/Run using its existing runtime-agent model.
 7. jarvis-box sends final replies through `POST /v1/message.create`.
 8. On failure, jarvis-box persists the normalized `failure`, applies its own bounded retry policy, and keeps delivery state separate from agent Run state.
@@ -112,9 +112,8 @@ emotion as reference material. Structured image/media keys and provider metadata
 are not rendered as body text; user-authored text, code, URLs and Markdown are
 retained without blanket string-based redaction. Top post files are normal resources; post-zone folders only
 receive ZIP/individual-file guidance and are not fetched. Unsupported or malformed
-parts remain visible but cannot by themselves make an empty quote available. This
-does not offer style/full-schema fidelity or Markdown-URL media downloads, and
-does not change ordinary command decoding. `Container message ID` names the
+parts remain visible but cannot by themselves make an empty quote available. Quote rendering
+does not offer style/full-schema fidelity or Markdown-URL media downloads. `Container message ID` names the
 selected top-level quote/download container; `Upper message ID` appears only when
 the platform supplied the immediate native relation. A missing sender is `unknown`;
 a missing time is omitted. jarvis-box may use the public resource ID to make an

@@ -316,7 +316,7 @@ func quotedItemMaterial(item quotedMessageItem) (string, []uvim.ResourceRef, boo
 		return post.text, post.resources, post.material
 	}
 	body := messageBody(item.Type, item.Body.Content)
-	resources := messageResources(item.Type, item.Body.Content)
+	resources, _ := messageResources(item.Type, item.Body.Content)
 	return body, resources, body != "" || len(resources) > 0
 }
 
