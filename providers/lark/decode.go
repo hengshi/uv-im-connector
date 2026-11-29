@@ -224,7 +224,8 @@ func messageResources(msgType, rawContent string) []uvim.ResourceRef {
 	switch msgType {
 	case "post":
 		post, _ := selectQuotedPostBody(doc)
-		return quotedPostBodyResources(post)
+		files, _ := quotedPostFiles(doc)
+		return append(quotedPostBodyResources(post), files...)
 	case "image":
 		key := uvim.StringValue(doc["image_key"])
 		if key == "" {
