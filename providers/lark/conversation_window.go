@@ -262,7 +262,7 @@ func nativeWindowContent(event uvim.Event, item quotedMessageItem) (string, []uv
 		}
 	} else {
 		text = messageBody(item.Type, item.Body.Content)
-		resources = messageResources(item.Type, item.Body.Content)
+		resources, _ = messageResources(item.Type, item.Body.Content)
 		if text == "" {
 			text = "[Message content unavailable]"
 		}

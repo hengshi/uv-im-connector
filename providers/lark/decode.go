@@ -44,7 +44,7 @@ func DecodePayload(payload []byte, config DecoderConfig) (uvim.Event, bool, erro
 	if err := json.Unmarshal(env.Event, &evt); err != nil {
 		return uvim.Event{}, false, fmt.Errorf("event: %w", err)
 	}
-	resources := messageResources(evt.Message.MessageType, evt.Message.Content)
+	resources, folderHints := messageResources(evt.Message.MessageType, evt.Message.Content)
 	body := messageBody(evt.Message.MessageType, evt.Message.Content)
 	var botMentionPrefix *bool
 	switch evt.Message.MessageType {
@@ -57,6 +57,12 @@ func DecodePayload(payload []byte, config DecoderConfig) (uvim.Event, bool, erro
 		botMentionPrefix = &unproven
 	}
 	body = resolveMentions(body, evt.Message.Mentions, config.BotOpenID, config.BotUnionID)
+	if len(folderHints) > 0 {
+		if body != "" {
+			body += "\n"
+		}
+		body += strings.Join(folderHints, "\n")
+	}
 	channelType := normalizeChatType(evt.Message.ChatType)
 	messageID := evt.Message.MessageID
 	channelID := evt.Message.ChatID
@@ -213,28 +219,29 @@ func messageBody(msgType, rawContent string) string {
 	}
 }
 
-func messageResources(msgType, rawContent string) []uvim.ResourceRef {
+func messageResources(msgType, rawContent string) ([]uvim.ResourceRef, []string) {
 	if strings.TrimSpace(rawContent) == "" {
-		return nil
+		return nil, nil
 	}
 	var doc map[string]any
 	if err := json.Unmarshal([]byte(rawContent), &doc); err != nil {
-		return nil
+		return nil, nil
 	}
 	switch msgType {
 	case "post":
 		post, _ := selectQuotedPostBody(doc)
-		return quotedPostBodyResources(post)
+		files, folderHints := quotedPostFiles(doc)
+		return append(quotedPostBodyResources(post), files...), folderHints
 	case "image":
 		key := uvim.StringValue(doc["image_key"])
 		if key == "" {
-			return nil
+			return nil, nil
 		}
-		return []uvim.ResourceRef{{Kind: uvim.ElementImage, Key: key}}
+		return []uvim.ResourceRef{{Kind: uvim.ElementImage, Key: key}}, nil
 	case "file", "folder", "audio", "media":
 		key := uvim.StringValue(doc["file_key"])
 		if key == "" {
-			return nil
+			return nil, nil
 		}
 		kind := msgType
 		if msgType == "folder" {
@@ -243,9 +250,9 @@ func messageResources(msgType, rawContent string) []uvim.ResourceRef {
 		if msgType == "media" {
 			kind = uvim.ElementVideo
 		}
-		return []uvim.ResourceRef{{Kind: kind, Name: uvim.FirstNonEmpty(uvim.StringValue(doc["file_name"]), uvim.StringValue(doc["name"])), Key: key}}
+		return []uvim.ResourceRef{{Kind: kind, Name: uvim.FirstNonEmpty(uvim.StringValue(doc["file_name"]), uvim.StringValue(doc["name"])), Key: key}}, nil
 	default:
-		return nil
+		return nil, nil
 	}
 }
 
